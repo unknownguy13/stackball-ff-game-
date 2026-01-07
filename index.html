@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stack Ball 2026: Universal Edition</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #1a1a2e; font-family: sans-serif; }
+        canvas { display: block; touch-action: none; }
+        #ui { position: absolute; top: 15px; width: 100%; text-align: center; color: white; pointer-events: none; }
+        #score { font-size: 50px; font-weight: bold; text-shadow: 0 0 10px #00f2ff; }
+        #msg { position: absolute; bottom: 80px; width: 100%; text-align: center; color: #ffeb3b; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="ui"><div id="score">0</div></div>
+    <div id="msg">HOLD TO SMASH!</div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreEl = document.getElementById("score");
+
+        let width, height, score = 0;
+        let ballY = 100, ballSpeed = 0, isSmashing = false;
+        let platforms = [], rotation = 0;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        // Platforms Setup (Vibrant Colors)
+        function initPlatforms() {
+            for (let i = 0; i < 60; i++) {
+                platforms.push({
+                    y: 400 + i * 140,
+                    color: i % 5 === 0 ? "#FF1744" : "#00E676", // Red is Danger
+                    dangerAngle: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // 1. Static Background Pole (3D Look)
+            ctx.fillStyle = "#333";
+            ctx.fillRect(width / 2 - 15, 0, 30, height);
+
+            // 2. Camera Follow Logic
+            ctx.save();
+            ctx.translate(0, -ballY + 200);
+
+            rotation += 0.04;
+
+            platforms.forEach((p, index) => {
+                ctx.save();
+                ctx.translate(width / 2, p.y);
+                
+                // Platforms Drawing (3D Ring Style)
+                for(let i=0; i<8; i++) {
+                    let angle = rotation + (i * Math.PI * 2 / 8);
+                    let isDanger = (i === 0); // One slice is Black/Danger
+
+                    ctx.lineWidth = 18;
+                    ctx.strokeStyle = isDanger ? "#000" : p.color;
+                    
+                    ctx.beginPath();
+                    // Isometric Arc (gives 3D feel)
+                    ctx.ellipse(0, 0, 80, 30, angle, 0, Math.PI / 3);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // 3. Collision Logic
+                if (ballY >= p.y - 20 && ballY <= p.y + 20) {
+                    if (isSmashing) {
+                        platforms.splice(index, 1);
+                        score += 10;
+                        scoreEl.innerText = score;
+                    }
+                }
+            });
+            ctx.restore();
+
+            // 4. Ball (Glowing Yellow)
+            ctx.fillStyle = isSmashing ? "#FF3D00" : "#FFEA00";
+            ctx.beginPath();
+            ctx.arc(width / 2, 200, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Physics
+            if (isSmashing) {
+                ballY += 12;
+            } else {
+                ballY = platforms[0] ? platforms[0].y - 80 + Math.abs(Math.sin(Date.now() * 0.006) * 50) : 200;
+            }
+
+            requestAnimationFrame(draw);
+        }
+
+        // Events for All Browsers
+        window.onmousedown = window.ontouchstart = (e) => { e.preventDefault(); isSmashing = true; };
+        window.onmouseup = window.ontouchend = () => { isSmashing = false; };
+        
+        window.addEventListener("resize", resize);
+        resize();
+        initPlatforms();
+        draw();
+    </script>
+</body>
+</html>
